@@ -1,0 +1,63 @@
+name: Build ESP32 Main Firmware (Windows)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ESP32 firmware
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Enable Git long paths
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          git config --global --get core.longpaths
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Verify PowerShell
+        shell: pwsh
+        run: |
+          pwsh --version
+          git --version
+
+      - name: Install ESP-IDF tools
+        shell: pwsh
+        run: |
+          Set-Location .\esp-idf
+          .\install.ps1 esp32
+
+      - name: Build firmware
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File .\build.ps1
+
+      - name: List build outputs
+        if: success()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path .\native_bt\_build\esp32 -Recurse -File |
+            Select-Object FullName, Length
+
+      - name: Upload firmware artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESP32-Main-Firmware
+          path: |
+            native_bt/_build/esp32/native_bt_probe.bin
+            native_bt/_build/esp32/partition_table/partition-table.bin
+            native_bt/_build/esp32/bootloader/bootloader.bin
+            native_bt/_build/esp32/flasher_args.json
+          if-no-files-found: error
+          retention-days: 7
