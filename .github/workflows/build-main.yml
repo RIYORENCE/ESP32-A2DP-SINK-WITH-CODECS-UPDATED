@@ -2,45 +2,60 @@ name: Build ESP32 Main Firmware
 
 on:
   workflow_dispatch:
-  
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
-
-   env:
-      GIT_CONFIG_COUNT: 1
+    timeout-minutes: 90
+    env:
+      GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: core.longpaths
-      GIT_CONFIG_VALUE_0: true
+      GIT_CONFIG_VALUE_0: "true"
 
-  steps:
+    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 1
 
-      - name: Set up PowerShell 7
+      - name: Verify PowerShell
         shell: pwsh
         run: |
           pwsh --version
+          git --version
 
       - name: Install ESP-IDF tools
         shell: pwsh
         run: |
-          cd esp-idf
-          .\install.ps1 esp32
+          Set-Location .\\esp-idf
+          .\\install.ps1 esp32
 
       - name: Build firmware
         shell: pwsh
         run: |
-          pwsh -NoProfile -File .\build.ps1
+          pwsh -NoProfile -File .\\build.ps1
 
-      - name: Upload firmware
+      - name: List build outputs
+        if: success()
+        shell: pwsh
+        run: |
+          $buildDir = ".\\native_bt\\_build\\esp32"
+          if (-not (Test-Path $buildDir)) {
+            throw "Build directory was not created: $buildDir"
+          }
+          Get-ChildItem $buildDir -Recurse -File |
+            Select-Object FullName, Length |
+            Format-Table -AutoSize
+
+      - name: Upload firmware artifacts
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: ESP32-Main-Firmware
-          path: |
-            native_bt/_build/esp32/native_bt_probe.bin
-            native_bt/_build/esp32/partition_table/partition-table.bin
-            native_bt/_build/esp32/bootloader/bootloader.bin
-            native_bt/_build/esp32/flasher_args.json
+          path: native_bt/_build/esp32/
           if-no-files-found: error
+          retention-days: 7
