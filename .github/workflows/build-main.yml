@@ -2,17 +2,17 @@ name: Build ESP32 Main Firmware
 
 on:
   workflow_dispatch:
-
-  env:
-      GIT_CONFIG_COUNT: 1
-      GIT_CONFIG_KEY_0: core.longpaths
-      GIT_CONFIG_VALUE_0: true
-
+  
 jobs:
   build:
     runs-on: windows-latest
 
-    steps:
+   env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: true
+
+  steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
