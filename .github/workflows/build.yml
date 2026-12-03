@@ -1,0 +1,35 @@
+name: Build ESP32 Main Firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ESP-IDF tools
+        shell: pwsh
+        run: |
+          cd esp-idf
+          .\install.ps1 esp32
+
+      - name: Build main firmware
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File .\build.ps1
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESP32-Main-Firmware
+          path: native_bt/_build/esp32/
+          if-no-files-found: error
+          retention-days: 14
